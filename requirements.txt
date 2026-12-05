@@ -1,0 +1,6 @@
+# Libraries imported in the analysis (see kmeans_customer_segmentation.pdf)
+pandas>=1.5
+numpy>=1.21
+scikit-learn>=1.2  # OneHotEncoder(sparse_output=...) needs 1.2+
+matplotlib>=3.5
+jupyter

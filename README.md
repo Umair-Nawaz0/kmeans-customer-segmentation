@@ -1,92 +1,124 @@
-# Customer Segmentation Using K-Means Clustering & PCA
+# Customer Segmentation Using K-Means Clustering
 
-[![Python](https://img.shields.io/badge/Python-3.8%2B-blue.svg)](https://www.python.org/)
-[![scikit-learn](https://img.shields.io/badge/scikit--learn-1.0%2B-orange.svg)](https://scikit-learn.org/)
+[![Python](https://img.shields.io/badge/Python-3.9%2B-blue.svg)](https://www.python.org/)
+[![scikit-learn](https://img.shields.io/badge/scikit--learn-1.2%2B-orange.svg)](https://scikit-learn.org/)
 [![Pandas](https://img.shields.io/badge/Pandas-Data%20Analysis-150458.svg)](https://pandas.pydata.org/)
 [![Matplotlib](https://img.shields.io/badge/Matplotlib-Data%20Viz-11557c.svg)](https://matplotlib.org/)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
----
+## Overview
 
-### The Problem It Solves
-One-size-fits-all marketing campaigns yield poor return on investment and fail to engage diverse customer segments. Retailers lack automated tools to uncover natural spending clusters without manual data labeling. This project provides an unsupervised machine learning clustering model to automatically segment shoppers into high-conversion cohorts.
+One-size-fits-all marketing wastes budget on customers who will never respond the
+same way. This project segments 200 mall customers into **5 groups** by annual
+income and spending behaviour using K-Means clustering, so each group can be
+targeted differently (VIP offers for high-income high-spenders, value deals for
+budget-conscious shoppers, and so on). Every segment name is validated against the
+cluster's computed average profile before it is used.
 
-### How It Solves It
-Standardizes customer demographic and financial features via `StandardScaler`, compresses multidimensional relationships using Principal Component Analysis (PCA), and identifies optimal cluster density ($K = 4$) using the Elbow Method with K-Means++ centroid initialization.
+## Dataset
 
----
+[Mall Customer Segmentation Data](https://www.kaggle.com/datasets/vjchoudhary7/customer-segmentation-tutorial-in-python)
+from Kaggle — 200 rows, 5 columns (`CustomerID`, `Gender`, `Age`,
+`Annual Income (k$)`, `Spending Score (1-100)`). The CSV is committed at
+[`data/Mall_Customers.csv`](data/Mall_Customers.csv); see
+[`data/README.md`](data/README.md) for source and license notes. To get it fresh,
+download it from the Kaggle link above and place it at `data/Mall_Customers.csv`.
 
-### Quick Summary: What It Has Done & What It Does
-*(Fast overview for users who want the essential takeaways without reading the full report)*
-
-- **What It Has Done**:
-  - Preprocessed 200 consumer profiles analyzing Gender (one-hot encoded), Age, Annual Income, and Spending Scores.
-  - Evaluated Within-Cluster Sum of Squares (WCSS) across $K = 1 \dots 15$, pinpointing $K = 4$ as the optimal elbow point.
-  - Decomposed features into orthogonal 2D and 3D PCA spaces to visualize cluster separability and centroid locations.
-- **What It Does**:
-  - Ingests unlabelled customer purchasing data and assigns each shopper to an actionable behavioral cluster (e.g., Affluent Spenders, Budget Conscious, or Young High-Velocity Shoppers).
-  - Enables marketing teams to deploy targeted discounts and personalized VIP campaigns to maximize Customer Lifetime Value (LTV).
-
----
-
-## Identified Customer Clusters ($K = 4$)
-
-| Cluster Cohort | Profile Characteristics | Recommended Business Strategy |
-| :---: | :--- | :--- |
-| **Cluster 1: Target VIPs** | High Annual Income + High Spending Score | Exclusive product launches, VIP loyalty programs |
-| **Cluster 2: Cautious Affluent** | High Annual Income + Low Spending Score | Value propositions, quality assurance, premium promotions |
-| **Cluster 3: Young Spenders** | Lower Annual Income + High Spending Score | Trend-driven sales, social commerce discounts |
-| **Cluster 4: Standard Budget** | Moderate/Low Income + Balanced Spending | Bulk deals, everyday discount promotions |
-
-> These cohort names are an interpretation. The analysis does not compute per-cluster averages of Age, Income or Spending Score, so which numeric K-Means label corresponds to which profile has not been checked against the data.
-
-### Results from the analysis
-
-| | 2D PCA run | 3D PCA run |
-| :--- | :---: | :---: |
-| Variance explained per component | 33.69%, 26.23% | 33.69%, 26.23%, 23.26% |
-| Total variance retained | 59.92% | 83.18% |
-| WCSS for K = 1 / 2 / 3 / 4 / 5 | 479.4 / 272.2 / 193.2 / 126.3 / 107.2 | 665.5 / 454.3 / 342.9 / 272.8 / 236.7 |
-
-K-Means (`k-means++`, `random_state=42`) is fit on the PCA projections with K = 4 in both runs. Values are taken from the printed outputs in the PDF report.
-
-```mermaid
-flowchart LR
-    Shoppers["Shopper Records<br/>(Age, Income, Spending)"] --> PCA["Standardization &<br/>PCA Dimensionality Reduction"]
-    PCA --> Elbow["Elbow Method WCSS<br/>(Optimal K = 4)"]
-    Elbow --> Segments["4 Distinct Cohorts<br/>(VIPs, Cautious, Young, Budget)"]
-```
-
----
-
-## Quick Start
+## How to run
 
 ```bash
-# Clone the repository
 git clone https://github.com/Umair-Nawaz0/kmeans-customer-segmentation.git
 cd kmeans-customer-segmentation
-
-# Install dependencies
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
+
+jupyter notebook kmeans-customer-segmentation.ipynb   # executed notebook
+# or run the identical code as a script:
+python kmeans-customer-segmentation.py
 ```
 
-### Dataset
+## Methodology
 
-The analysis uses the [Mall Customer Segmentation Data](https://www.kaggle.com/datasets/vjchoudhary7/customer-segmentation-tutorial-in-python) from Kaggle (`Mall_Customers.csv`, 200 rows: `CustomerID`, `Gender`, `Age`, `Annual Income (k$)`, `Spending Score (1-100)`). It is not included in this repository; download it from Kaggle and place it next to your notebook.
+1. **Features:** `Annual Income (k$)` and `Spending Score (1-100)`, standardized
+   with `StandardScaler` (K-Means is distance-based, so scale matters). Age and
+   Gender are used afterwards to *profile* segments, not to form them — a
+   standardized binary Gender column would otherwise split clusters by gender as
+   strongly as by income.
+2. **Choosing K:** elbow method (WCSS for K = 1–10) **and** silhouette scores
+   (K = 2–10). Silhouette peaks at K = 5 (0.555) and the WCSS curve bends there
+   too, so **K = 5**.
+3. **Fit:** `KMeans(n_clusters=5, init="k-means++", n_init=10, random_state=42)`
+   on the scaled features; plots are drawn in original units with centroids
+   inverse-transformed back.
+4. **Name segments from data:** per-cluster averages of Age, Income, Spending
+   Score and % Female are computed first; names are assigned only where the
+   averages support them.
 
-### Files
+### What was fixed vs. the original analysis
 
-The repository contains the exported analysis, [`kmeans_customer_segmentation.pdf`](kmeans_customer_segmentation.pdf), with the full code, the elbow plots and the 2D/3D cluster visualizations. The source notebook itself is not included.
+The original version (exported as
+[`kmeans_customer_segmentation.pdf`](kmeans_customer_segmentation.pdf); its exact
+code transcription is preserved in this repo's git history) one-hot encoded Gender,
+standardized it together with the continuous features, clustered on 2 PCA
+components keeping only ~60% of the variance (3D run: ~83%), chose K = 4 from the
+elbow plot alone with no cluster-quality metric, and named four cohorts without
+ever computing per-cluster averages — so no name was ever checked against the data.
+This version clusters the scaled original features (PCA on two interpretable
+features would only discard information), selects K with elbow + silhouette, and
+validates every name against cluster averages.
 
-### Known limitations
+## Results
 
-- The 2D clustering runs on two principal components that keep only about 60% of the variance; clustering the four standardized features directly (or the 3D projection, about 83%) would discard less information.
-- The one-hot `Gender` column is standardized and clustered together with the continuous features, so gender has as much influence on the distances as income or spending score.
-- K = 4 is chosen visually from the elbow plot; no silhouette score or other cluster-quality metric is reported.
+Choosing K (scaled income + spending):
 
----
+| K | 1 | 2 | 3 | 4 | **5** | 6 | 7 | 8 | 9 | 10 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| WCSS | 400.0 | 269.7 | 157.7 | 108.9 | **65.6** | 55.1 | 44.9 | 37.2 | 32.4 | 30.0 |
+| Silhouette | — | 0.321 | 0.467 | 0.494 | **0.555** | 0.540 | 0.528 | 0.455 | 0.457 | 0.443 |
+
+Segments at K = 5 (silhouette **0.555**; label numbers are arbitrary and can differ
+between library versions — the profiles define the segments):
+
+| Cluster | Customers | Avg age | Avg income (k$) | Avg spending | % Female | Segment | Suggested strategy |
+| :---: | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
+| 0 | 81 | 42.7 | 55.3 | 49.5 | 59.3 | **Average / standard** | Everyday offers, loyalty basics |
+| 1 | 39 | 32.7 | 86.5 | 82.1 | 53.8 | **Target VIPs** (high income, high spending) | Exclusive launches, VIP loyalty |
+| 2 | 22 | 25.3 | 25.7 | 79.4 | 59.1 | **Young enthusiastic spenders** (low income, high spending) | Trend-driven sales, social commerce |
+| 3 | 35 | 41.1 | 88.2 | 17.1 | 45.7 | **Cautious affluent** (high income, low spending) | Value/quality messaging, premium promos |
+| 4 | 23 | 45.2 | 26.3 | 20.9 | 60.9 | **Budget-conscious** (low income, low spending) | Bulk deals, everyday discounts |
+
+**Before vs. after:** before — K = 4 on 2 PCA components (~60% variance), no
+silhouette score, four segment names unverified against any cluster averages.
+After — K = 5 chosen by elbow + silhouette (0.555 vs. 0.494 at K = 4 on the same
+features), clustered on the interpretable scaled features, five segments each
+backed by the profile table above (e.g. "young" only for the cluster whose average
+age really is lowest, 25.3; K = 4 had merged those low-income high-spenders into
+the large middle cluster).
+
+## Limitations
+
+- Only 200 customers from a single mall dataset, clustered on two features; Age
+  and Gender describe segments but do not form them.
+- K-Means assumes roughly spherical, similarly sized clusters and is sensitive to
+  feature choice/scaling; a silhouette of 0.555 means moderately separated, not
+  perfectly distinct, segments.
+- Spending Score is a constructed 1–100 score, not observed revenue, so segment
+  value in money terms cannot be read off directly.
+- Cluster label numbers are arbitrary — re-check the profile table before reusing
+  segment names after re-running with different settings or library versions.
+
+## Files
+
+- [`kmeans-customer-segmentation.ipynb`](kmeans-customer-segmentation.ipynb) — executed notebook
+- [`kmeans-customer-segmentation.py`](kmeans-customer-segmentation.py) — same code as a script
+- [`data/Mall_Customers.csv`](data/Mall_Customers.csv) — dataset (see `data/README.md`)
+- [`kmeans_customer_segmentation.pdf`](kmeans_customer_segmentation.pdf) — original analysis export
+
+## License
+
+[MIT](LICENSE) © 2026 Sardar Umair Nawaz Khan. Dataset terms are as listed on its
+Kaggle page (see `data/README.md`).
 
 ## Author
 
-**Umair Nawaz**  
-- GitHub: [@Umair-Nawaz0](https://github.com/Umair-Nawaz0)
+**Sardar Umair Nawaz Khan** — GitHub: [@Umair-Nawaz0](https://github.com/Umair-Nawaz0)
